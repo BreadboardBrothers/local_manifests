@@ -1,4 +1,4 @@
-# Unofficial LineageOS 24.0 for Samsung Galaxy Tab S6 LTE (gts6l, SM-T865)
+# Unofficial LineageOS 24.0 for Samsung Galaxy Tab S6 (SM-T865 LTE, SM-T860 Wi-Fi)
 
 ## Some Human-Written Words
 
@@ -105,8 +105,90 @@ install notes. The code lives in three other repositories:
 | `android_device_samsung_gts6l` | `device/samsung/gts6l` | Tablet-specific configuration: display, speakers, thermal limits, fingerprint, S Pen |
 | `android_device_samsung_sm8150-common` | `device/samsung/sm8150-common` | Configuration shared by Samsung Snapdragon 855 devices |
 | `android_kernel_samsung_sm8150` | `kernel/samsung/sm8150` | Samsung 4.14 kernel, merged up to 4.14.357 |
+| `android_device_samsung_gts6lwifi` | `device/samsung/gts6lwifi` | Wi-Fi product (SM-T860): lunch target, partition sizes, no radio blobs |
 
 Everything else is unmodified LineageOS 24.0; the port needs no platform patches.
+
+
+## SM-T860 (Wi-Fi, gts6lwifi)
+
+The SM-T865 and the SM-T860 are the same Tab S6 apart from LTE. This fork
+adds a Wi-Fi product next to the LTE one. It has not been compiled here and
+it has not been flashed: there was no SM-T860 and no full LineageOS tree in
+the environment that published the commits. Treat it as untested.
+
+```
+repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
+git clone https://github.com/BreadboardBrothers/local_manifests -b lineage-24.0 .repo/local_manifests
+repo sync
+MODEL=SM-T860 DEVICE=gts6lwifi EXPECTED=T860XXS5DWH1 REGION=DBT \
+    ALLOW_OTHER_FIRMWARE=1 .repo/local_manifests/extract-stock-blobs.sh .
+source build/envsetup.sh
+lunch lineage_gts6lwifi-cp2a-userdebug
+m bacon
+```
+
+`T860XXS5DWH1` (2023-08-03, security patch 2023-08-01) is the firmware the
+Wi-Fi file list and `VENDOR_SECURITY_PATCH` were aimed at. DBT has that
+build; pass `REGION=XAR` for the US package of the same PDA. The updater
+also accepts, untested, `T860XXU5DXJ1` and the China build `T860ZCS5DWH2`.
+The Wi-Fi tablet never shipped a U6 bootloader. LTE asserts stay
+`T865XXU6DXE1` and `T865XXU6DXJ1`. Leaving `MODEL` / `DEVICE` / `EXPECTED`
+unset still extracts SM-T865 / T865XXU6DXE1 into `device/samsung/gts6l`.
+
+The install steps are the LTE ones above, with `lineage-24.0-*-UNOFFICIAL-gts6lwifi.zip`
+and `out/target/product/gts6lwifi/`. The bootloader must already be one of
+the three T860 strings. **Installing wipes data.** Do not flash a gts6l zip
+on a T860 or the other way around; the assert is there to stop that, and it
+has not been proven on a device.
+
+### What was changed for the Wi-Fi model
+
+- `gts6lwifi_eur_open_defconfig` and DTBO overlays. r02 uses the stock
+  Wi-Fi board-id `<0x10008 0x2>` (LTE is `<0x8 rev>`). r06 is the SM8150P
+  overlay (US); its board-id `<0x10008 0x6>` is **inferred**. The 2020
+  stock r06 overlay had no `qcom,board-id`, so a US tablet might ignore it.
+  The overlay body is the current LTE r02, not the 2020 Wi-Fi file, which
+  does not match this kernel.
+- Grip firmware paths are `abov/a96t356_gts6lwifi.bin` and
+  `abov/a96t356_wifi_gts6lwifi.bin`. Those blobs were already in the kernel
+  tree.
+- Radio-only blobs moved from `sm8150-common` to the LTE device list.
+  `libfloatingfeature`, `libqmi`, `libqmiservices`, `libconfigdb`, `libxml`,
+  `libtime_genoff`, `libvkmanager_vendor`, `libsecnativefeature` and
+  `floating_feature.xml` stay common. `init.mdm.sh` stays common because
+  `init.target.rc` starts it; if a T860 extract errors on it, delete that
+  line.
+- Firmware assert, exact `ro.bootloader` equality, not a prefix. This was
+  the open charter MUST ("the build installs on any firmware").
+- `hal_fingerprint_default` may read `sysfs_batteryinfo` (battery
+  temperature while matching). Not re-checked on hardware.
+- Partition sizes are the T865 PIT numbers. They are **assumed** equal on
+  a 128 GB T860 and were not compared with a T860 PIT.
+- The system fingerprint is
+  `samsung/gts6lwifixx/gts6lwifi:12/SP1A.210812.016/T860XXS5DWH1:user/release-keys`.
+  A public DWH1 report listed the product name `gts6lwifieea` instead.
+  This string was not read from a T860 `build.prop`. It describes the
+  firmware the tree expects. It is not a Play Integrity spoof.
+
+The gts6lwifi proprietary list is the T865 camera/audio/display list with
+radio entries removed. It has not been diffed against a T860 vendor image.
+A missing file during extract means that file is not in that image: delete
+the line and do not invent a replacement blob.
+
+### Deliberately not "fixed"
+
+- **Widevine** stays L3. The human "Broken" list and the table further down
+  disagree; the table matches the tree. L1 needs a locked bootloader and
+  the stock keybox. This port does not invent either.
+- **Play Integrity** is not spoofed. The LineageOS charter forbids it, and
+  the stock verdict is left as it is on every Lineage build.
+- The optical sensor still lights the whole panel. The mask brightness path
+  is already set; there is no further SystemUI dim-layer switch in this tree.
+- aptX Adaptive, WPA3 hotspot and the stock ACDB echo-cancellation path stay
+  as the original port left them. They are not one-line fixes.
+- VoLTE does not apply to SM-T860.
+
 
 ## Status
 
@@ -166,7 +248,7 @@ The full comparison with the LineageOS requirements, item by item:
 ## Building
 
     repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
-    git clone https://github.com/gts6l-unofficial-lineage/local_manifests -b lineage-24.0 .repo/local_manifests
+    git clone https://github.com/BreadboardBrothers/local_manifests -b lineage-24.0 .repo/local_manifests
     repo sync
 
 The proprietary Android vendor files (HALs, libraries, firmware and configuration from
@@ -217,7 +299,9 @@ the pinned manifest is complete) and:
     /path/to/local_manifests/extract-stock-blobs.sh . /path/to/T865XXU6DXE1-firmware.zip
     (cd vendor/samsung && sha256sum -c --quiet /path/to/local_manifests/releases/gts6l-24.0-20261128.blobs.sha256)
 
-The pinned manifest has not been tested with a fresh `repo sync`.
+The pinned manifest has not been tested with a fresh `repo sync`. It still
+fetches `gts6l-unofficial-lineage` at the commits that release was built
+from, and it does not contain the SM-T860 product.
 
 On NixOS, `nix/fhs.nix` provides the host environment:
 

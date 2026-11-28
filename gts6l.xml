@@ -2,10 +2,14 @@
 <!-- SPDX-FileCopyrightText: 2026 lunar-seal
      SPDX-License-Identifier: Apache-2.0 -->
 <manifest>
-  <!-- Unofficial LineageOS 24.0 for the Samsung Galaxy Tab S6 LTE (gts6l, SM-T865) -->
-  <remote name="gts6l" fetch="https://github.com/gts6l-unofficial-lineage" />
+  <!-- Unofficial LineageOS 24.0 for the Galaxy Tab S6.
+     gts6l = SM-T865 LTE, gts6lwifi = SM-T860 Wi-Fi.
+     remote name stays gts6l so existing includes keep parsing. -->
+  <remote name="gts6l" fetch="https://github.com/BreadboardBrothers" />
 
   <project path="device/samsung/gts6l" name="android_device_samsung_gts6l"
+           remote="gts6l" revision="lineage-24.0" />
+  <project path="device/samsung/gts6lwifi" name="android_device_samsung_gts6lwifi"
            remote="gts6l" revision="lineage-24.0" />
   <project path="device/samsung/sm8150-common" name="android_device_samsung_sm8150-common"
            remote="gts6l" revision="lineage-24.0" />

@@ -23,7 +23,7 @@ State: the `gts6l-24.0-20261128` release, checked on one SM-T865 (T865XXU6DXE1).
 | USB tethering, MTP | Untested |
 | Hardware video encoding | Untested |
 | Updater app | Points at this port's list, which has the releases from `20261128` on; an update through it is untested |
-| Firmware assert | Missing: the build installs on any firmware |
+| Firmware assert | In `sm8150-common/releasetools.py`: exact `ro.bootloader` match (T865XXU6DXE1, T865XXU6DXJ1 on gts6l; T860XXS5DWH1, T860XXU5DXJ1, T860ZCS5DWH2 on gts6lwifi). Not flashed, so not checked on a tablet |
 | `lineage.dependencies` | Names repositories that are not in the LineageOS organisation |
 | Copyright headers | Port-written files name their author, not The LineageOS Project |
 

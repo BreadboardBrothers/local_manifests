@@ -3,42 +3,65 @@
 # SPDX-FileCopyrightText: 2026 lunar-seal
 # SPDX-License-Identifier: Apache-2.0
 #
-# Fetch the stock firmware for the Galaxy Tab S6 LTE (SM-T865) from Samsung's
-# update servers, unpack its vendor image and run the LineageOS extraction
-# scripts on it. Nothing is redistributed: the files go straight from Samsung
-# into vendor/samsung/ of your source tree.
+# Fetch stock firmware for a Galaxy Tab S6 from Samsung's update servers,
+# unpack its vendor image and run the LineageOS extraction scripts on it.
+# Nothing is redistributed: the files go straight from Samsung into
+# vendor/samsung/ of your source tree.
 #
 # Usage:  extract-stock-blobs.sh <lineage source tree> [firmware.zip]
 #
-#   firmware.zip   an already downloaded SM-T865 firmware package; skips the
-#                  download (about 6 GB)
+#   firmware.zip   an already downloaded firmware package; skips the download
+#                  (about 6 GB)
+#
+# Defaults are the LTE tablet, so the old command still extracts SM-T865:
+#
+#   extract-stock-blobs.sh <lineage source tree>
+#
+# Wi-Fi tablet (SM-T860). DBT published T860XXS5DWH1; use REGION=XAR for the
+# US package of that PDA:
+#
+#   MODEL=SM-T860 DEVICE=gts6lwifi EXPECTED=T860XXS5DWH1 REGION=DBT \
+#       extract-stock-blobs.sh <lineage source tree>
 #
 # Environment:
+#   MODEL    Samsung model (default SM-T865). SM-T860 for the Wi-Fi tablet.
+#   DEVICE   product directory under device/samsung (default gts6l).
+#            gts6lwifi for SM-T860. Required together with MODEL when not LTE.
+#   EXPECTED vendor incremental the file list was aimed at
+#            (default T865XXU6DXE1; T860XXS5DWH1 for the Wi-Fi tree).
 #   REGION   CSC region to download for (default DBT)
 #   WORKDIR  where to download and unpack (default ./gts6l-firmware, ~12 GB).
 #            Each run unpacks into a new subdirectory "unpack.XXXXXX"; nothing
 #            that already exists is removed.
 #   ALLOW_OTHER_FIRMWARE=1
-#            continue although the firmware is not the build the file lists
-#            were made from (see EXPECTED below); the result is untested
+#            continue although the firmware is not EXPECTED; the result is
+#            untested
 #
 # Needs: samloader (samloader-rs), unzip, tar, lz4, simg2img, debugfs
 # (e2fsprogs), python3.
 
 set -euo pipefail
 
-MODEL=SM-T865
-EXPECTED=T865XXU6DXE1          # vendor build the proprietary file lists were made from
+MODEL=${MODEL:-SM-T865}
+DEVICE=${DEVICE:-gts6l}
+EXPECTED=${EXPECTED:-T865XXU6DXE1}   # vendor build the file list was aimed at
 REGION=${REGION:-DBT}
 WORKDIR=$(realpath -m "${WORKDIR:-$PWD/gts6l-firmware}")
 
 die() { echo "error: $*" >&2; exit 1; }
 
+if [ "$MODEL" = "SM-T860" ] && [ "$DEVICE" = "gts6l" ]; then
+    die "SM-T860 extracts into device/samsung/gts6lwifi; set DEVICE=gts6lwifi EXPECTED=T860XXS5DWH1"
+fi
+if [ "$MODEL" = "SM-T865" ] && [ "$DEVICE" = "gts6lwifi" ]; then
+    die "SM-T865 extracts into device/samsung/gts6l; unset DEVICE or set DEVICE=gts6l"
+fi
+
 [ $# -ge 1 ] || die "usage: $0 <lineage source tree> [firmware.zip]"
 TREE=$(realpath "$1")
 ZIP=${2:-}
 [ -z "$ZIP" ] || ZIP=$(realpath "$ZIP")
-DEVICE_DIR=$TREE/device/samsung/gts6l
+DEVICE_DIR=$TREE/device/samsung/$DEVICE
 [ -x "$DEVICE_DIR/extract-files.py" ] || die "$DEVICE_DIR/extract-files.py not found; run 'repo sync' first"
 
 need="unzip tar lz4 simg2img debugfs python3"
@@ -51,7 +74,7 @@ mkdir -p "$WORKDIR"
 cd "$WORKDIR"
 
 if [ -z "$ZIP" ]; then
-    echo ">> Downloading the latest $MODEL firmware for region $REGION from Samsung"
+    echo ">> Downloading the latest $MODEL ($DEVICE) firmware for region $REGION from Samsung"
     mkdir -p download
     samloader download --model "$MODEL" --region "$REGION" --out-dir download
     ZIP=$(realpath "$(find download -maxdepth 1 -name "*.zip" -printf "%T@ %p\n" | sort -rn | head -n 1 | cut -d" " -f2-)")
